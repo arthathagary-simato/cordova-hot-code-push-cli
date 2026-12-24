@@ -1,142 +1,212 @@
-# Cordova Hot Code Push Plugin CLI client - Node.js 20+ Compatible
+# Cordova Hot Code Push CLI (`cordova-hot-code-push-cli-renew-20`)
 
-**🎉 Now supports Node.js 18+ and 20+!** This is an updated version of the original [Cordova Hot Code Push Plugin CLI](https://github.com/nordnet/cordova-hot-code-push-cli) with full Node.js 20+ compatibility.
+[![Node.js Version](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen.svg)](https://nodejs.org/)
+[![Version](https://img.shields.io/badge/version-2.0.2-blue.svg)](./package.json)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./package.json)
 
-This is a command line utility for [Cordova Hot Code Push Plugin](https://github.com/nordnet/cordova-hot-code-push). It will help you with development and deploy changes to your Cordova application via hot code push, without the need to submit your changes to the Apple App Store or Google Play.
+A modernized, **Node.js 18+ and 20+ compatible** command-line utility for the [Cordova Hot Code Push Plugin](https://github.com/nordnet/cordova-hot-code-push). It helps you build, locally preview, and deploy web asset updates (`www/`) to your Cordova mobile apps over the air—without needing to resubmit to the Apple App Store or Google Play Store.
 
-Main features are:
-- ✅ **Node.js 18+ and 20+ support** - Fully compatible with modern Node.js versions
-- Automatically generate configuration files, required for Hot Code Push plugin (`chcp.json` and `chcp.manifest`).
-- Run local server in order to detect any changes you make in your web project and instantly upload them on the devices.
-- Deploy your web project on the external servers with the single command. For now it only supports deployment on the Amazon servers. More deployment targets will be added later.
+> This package (`cordova-hot-code-push-cli-renew-20`) is a modernized fork of the original deprecated [`nordnet/cordova-hot-code-push-cli`](https://github.com/nordnet/cordova-hot-code-push-cli), updated for modern Node.js runtimes and dependencies.
 
-## What's New in v2.0.0
+---
 
-- ✅ **Node.js 20+ Compatibility**: Updated all dependencies to support Node.js 18+ and 20+
-- ✅ **Modern Dependencies**: Replaced outdated packages with modern, secure alternatives
-- ✅ **Security Updates**: Eliminated all security vulnerabilities
-- ✅ **Babel 7**: Updated build system to use modern Babel 7
-- ✅ **Enhanced File Watching**: Replaced vulnerable `watch` package with `chokidar`
-- ✅ **AWS SDK v2**: Updated S3 deployment to use modern AWS SDK
+## Key Features
 
-## Requirements
+- **Node.js 18+ & 20+ Compatible**: Fully modernized dependencies and Babel 7 build pipeline.
+- **Manifest & Config Generation**: Automatically generates `chcp.json` and MD5-hashed `chcp.manifest` files from your web assets.
+- **Live Local Development Server**: Watches your web directory with `chokidar`, rebuilds on save, serves assets locally (with optional `ngrok` public tunneling), and pushes instant reload events to connected devices via Socket.IO.
+- **One-Command AWS S3 Deployment**: Builds and uploads your web bundle directly to Amazon S3 (with optional bucket prefixing and cache-busting headers).
+- **Custom Hosting Support**: Works with any static HTTP/HTTPS server or CDN—just generate the build files with `cordova-hcp build` and upload them yourself.
+- **CI/CD Friendly**: Supports CLI flag overrides for non-interactive prompts and environment variables for custom release versions and server configuration.
 
-- **Node.js**: 18.0.0 or higher (tested with Node.js 20+)
-- **npm**: Latest version recommended
+---
 
-## Documentation
+## Table of Contents
 
+- [What's New in v2.x](#whats-new-in-v2x)
+- [Requirements & Compatibility](#requirements--compatibility)
 - [Installation](#installation)
-- [How to use](#how-to-use)
-- [Commands](#commands)
-  - [Init command](#init-command)
-  - [Build command](#build-command)
-  - [Server command](#server-command)
-  - [Login command](#login-command)
-  - [Deploy command](#deploy-command)
-- [Default configuration file](#default-configuration-file)
-- [Ignored files list](#ignored-files-list)
-- [Normal workflow scheme](#normal-workflow-scheme)
-- [Local development workflow scheme](#local-development-workflow-scheme)
+  - [Migration from v1.x](#migration-from-v1x)
+- [Quick Start](#quick-start)
+  - [Production Release Workflow](#production-release-workflow)
+  - [Local Development Workflow](#local-development-workflow)
+- [Commands Reference](#commands-reference)
+  - [`cordova-hcp init`](#cordova-hcp-init)
+  - [`cordova-hcp build`](#cordova-hcp-build)
+  - [`cordova-hcp server`](#cordova-hcp-server)
+  - [`cordova-hcp login`](#cordova-hcp-login)
+  - [`cordova-hcp deploy`](#cordova-hcp-deploy)
+- [Configuration & Generated Files](#configuration--generated-files)
+  - [`cordova-hcp.json`](#cordova-hcpjson)
+  - [`.chcpignore` & Default Ignore List](#chcpignore--default-ignore-list)
+  - [Recommended `.gitignore` Entries](#recommended-gitignore-entries)
+- [Environment Variables](#environment-variables)
+- [AWS S3 Setup & Notes](#aws-s3-setup--notes)
+- [Troubleshooting](#troubleshooting)
+- [Development & Contributing](#development--contributing)
+- [Credits & License](#credits--license)
 
-### Installation
+---
 
-You can install the Node.js 20+ compatible version using `npm install`:
+## What's New in v2.x
+
+### v2.0.2
+- Refactored the AWS S3 deployment pipeline for more reliable parallel uploads and clearer per-file progress and error reporting.
+
+### v2.0.0
+- **Node.js 18+ & 20+ Support**: Updated runtime compatibility and dependencies for modern Node.js environments.
+- **Modernized Dependencies**: Upgraded `express`, `socket.io` (v4), `yargs` (v17), `fs-extra` (v11), `minimatch` (v9), `ngrok` (v4), `lodash`, and `async`.
+- **Reliable File Watching**: Replaced the legacy `watch` package with `chokidar`.
+- **AWS SDK Integration**: Updated S3 deployment to use `aws-sdk` v2 directly.
+- **Modern Build Tooling**: Migrated transpilation to Babel 7 with source maps, ESLint 8, and Mocha 10.
+
+---
+
+## Requirements & Compatibility
+
+- **Node.js**: `>= 18.0.0` (tested on Node.js 18 and 20+)
+- **npm**: v8 or newer recommended
+- **Cordova Project**: Installed with the Cordova Hot Code Push plugin
+
+| Package | Version | Node.js Support | Status |
+|---------|---------|-----------------|--------|
+| `cordova-hot-code-push-cli-renew-20` | **v2.0.0+** | **18.0.0+** (including 20+) | Active |
+| `cordova-hot-code-push-cli` (original) | v1.1.1 | 0.10.3 – 5.1.0 | Legacy / Deprecated |
+
+---
+
+## Installation
+
+Install globally via npm:
 
 ```sh
 npm install -g cordova-hot-code-push-cli-renew-20
 ```
 
-**Note**: This is an updated version of the original package with Node.js 20+ support. The original package is deprecated and only supports Node.js ≤5.1.0.
+Or install locally as a dev dependency in your Cordova project and run via `npx`:
 
-For the legacy version (Node.js ≤5.1.0 only):
 ```sh
-npm install -g cordova-hot-code-push-cli@1.1.1
+npm install --save-dev cordova-hot-code-push-cli-renew-20
+npx cordova-hcp <command>
 ```
-
-### Node.js Compatibility
-
-| Version | Node.js Support | Status |
-|---------|----------------|--------|
-| **v2.0.0+** | **18.0.0+** (including 20+) | ✅ **Active** |
-| v1.1.1 | 0.10.3 - 5.1.0 | ⚠️ Legacy/Deprecated |
 
 ### Migration from v1.x
 
-If you're upgrading from the original `cordova-hot-code-push-cli` v1.x:
+If you are upgrading from the original `cordova-hot-code-push-cli`:
 
-1. **Uninstall the old version**:
+1. Uninstall the legacy package:
    ```sh
    npm uninstall -g cordova-hot-code-push-cli
    ```
-
-2. **Install the new Node.js 20+ compatible version**:
+2. Install the Node.js 20+ compatible package:
    ```sh
    npm install -g cordova-hot-code-push-cli-renew-20
    ```
-
-3. **Update your Node.js** to version 18+ (Node.js 20+ recommended):
+3. Verify your Node.js version is 18 or higher:
    ```sh
-   node --version  # Should show 18.0.0 or higher
+   node --version
    ```
 
-All existing project configurations and commands remain the same!
+Your existing `cordova-hcp.json`, `.chcpignore`, `.chcplogin`, and CLI commands remain fully compatible.
 
-## Credits
+---
 
-This project is based on the original [cordova-hot-code-push-cli](https://github.com/nordnet/cordova-hot-code-push-cli) by Nordnet Bank AB, which is now deprecated. This version has been updated and modernized to support Node.js 18+ and 20+ with all security vulnerabilities fixed.
+## Quick Start
 
-### How to use
+All `cordova-hcp` commands must be executed from the **root directory** of your Cordova project:
+
+```text
+MyCordovaApp/
+├── config.xml
+├── cordova-hcp.json   # Created by `cordova-hcp init`
+├── .chcpignore        # Optional: custom ignore rules
+├── .chcplogin         # Created by `cordova-hcp login` (keep out of Git!)
+├── platforms/
+├── plugins/
+└── www/
+    ├── index.html
+    ├── chcp.json      # Generated by `cordova-hcp build`
+    └── chcp.manifest  # Generated by `cordova-hcp build`
+```
+
+### Production Release Workflow
 
 ```sh
-cordova-hcp <command>
+# 1. Initialize project configuration (once)
+cordova-hcp init
+
+# 2. Save AWS S3 credentials (once, if deploying to S3)
+cordova-hcp login
+
+# 3. Build manifest and release config
+cordova-hcp build
+
+# 4. Build and deploy to Amazon S3
+cordova-hcp deploy
 ```
 
-Where `<command>` can be:
-- `init` - initialize project parameters, create default `cordova-hcp.json` file.
-- `build` - build project files, generate `chcp.json` and `chcp.manifest` files in the `www` folder. Prepare for deployment.
-- `server` - run local server that is used for local development process.
-- `login` - create login credentials that are used for deployment of project files on the remote server.
-- `deploy` - upload project files on the remote server.
+> Note: `cordova-hcp deploy` automatically runs `build` before uploading, so for subsequent releases you can simply run `cordova-hcp deploy` (or `cordova-hcp build` if uploading to your own server).
 
-All commands should be executed in the root folder of your Cordova project. For example, lets assume you have a Cordova `TestProject` with the following structure:
+### Local Development Workflow
+
+```sh
+# 1. Start the local live-reload server from your project root
+cordova-hcp server
+
+# 2. In another terminal, run your app on an emulator or device
+cordova run
 ```
-TestProject/
-  config.xml
-  hooks/
-  node_modules/
-  platforms/
-  plugins/
-  www/
+
+Any change saved inside `www/` triggers an automatic rebuild and pushes a reload event to connected devices.
+
+---
+
+## Commands Reference
+
+General usage:
+
+```sh
+cordova-hcp <command> [www_directory] [options]
 ```
-Then `cordova-hcp` commands should be executed in the `TestProject` folder.
 
-### Commands
+| Command | Description |
+|---------|-------------|
+| `init` | Interactively creates `cordova-hcp.json` in the project root. |
+| `build` | Generates `chcp.json` and `chcp.manifest` inside the web directory. |
+| `server` | Starts a local Express + Socket.IO dev server (with optional `ngrok` tunnel) and watches for file changes. |
+| `login` | Prompts for AWS Access Key ID & Secret Access Key and stores them in `.chcplogin`. |
+| `deploy` | Runs `build` and uploads the web directory to Amazon S3. |
 
-#### Init command
+---
+
+### `cordova-hcp init`
+
+Initializes your project by creating `cordova-hcp.json` in the project root.
 
 ```sh
 cordova-hcp init
 ```
 
-Initialization command for CLI client. Generates default application configuration file (`cordova-hcp.json`) in the projects root folder. This file is used later on for `build` and `deploy`.
+#### Interactive Prompts
 
-When executed - you will be asked to fill in some project preferences from the command line:
-- `Project name` - your current project name. **Required**.
-- `Amazon S3 Bucket name` - name of the S3 Bucket on the Amazon. **Required for deployment**, can be skipped in other cases.
-- `Amazon S3 region` - Amazon S3 region. **Required for deployment**, can be skipped in other cases.
-- `iOS app identifier` - applications id on the App Store. Used to redirect user to the applications page on the store.
-- `Android app identifier` - applications package name by which we reference app on the Google Play.
-- `Update method` - when to perform the update. Supports three keys:
-  - `start` - install updates when application is launched;
-  - `resume` - install update when application is resumed (moved from background to foreground state) or launched; **used by default**;
-  - `now` - install update as soon as it is loaded from the server.
+| Prompt / Field | Required | Default | Description & Validation |
+|----------------|----------|---------|--------------------------|
+| `name` | Yes | — | Project name (letters, numbers, spaces, dashes). |
+| `s3bucket` | For S3 deploy | — | Amazon S3 bucket name (letters, numbers, dots, dashes). Leave blank if using your own hosting server. |
+| `s3prefix` | No | — | Optional subdirectory path inside the S3 bucket (e.g., `releases/prod/`). **Must end with a trailing `/`.** |
+| `s3region` | For S3 deploy | `us-east-1` | AWS region. Prompt validates: `us-east-1`, `us-west-2`, `us-west-1`, `eu-west-1`, `eu-central-1`, `ap-southeast-1`, `ap-southeast-2`, `ap-northeast-1`, `sa-east-1`. |
+| `ios_identifier` | No | — | App Store ID (e.g., `id123456789`) used to redirect users when a native update is required. |
+| `android_identifier` | No | — | Google Play package name (e.g., `com.example.myapp`). |
+| `update` | Yes | `resume` | When to install downloaded updates: `start` (on app launch), `resume` (on launch or foreground resume), or `now` (immediately after download). |
+| `content_url` | If no S3 bucket | Auto-generated for S3 | Full URL to the directory hosting your built web files. Prompted automatically if `s3bucket` is left blank. |
 
-For example, execute `init` in your project root folder and fill preferences as below:
-```
+#### Example Session (Amazon S3)
+
+```text
 Running init
 Please provide: Enter project name (required):  TestProject
 Please provide: Amazon S3 Bucket name (required for cordova-hcp deploy):  chcp-test
+Please provide: Path in S3 bucket (optional for cordova-hcp deploy):  app/prod/
 Please provide: Amazon S3 region (required for cordova-hcp deploy):  (us-east-1) eu-west-1
 Please provide: IOS app identifier:  id123456789
 Please provide: Android app identifier:  com.example.chcp.testproject
@@ -146,251 +216,365 @@ If you wish to exclude files from being published, specify them in .chcpignore
 Before you can push updates you need to run "cordova-hcp login" in project directory
 ```
 
-As a result, content of the `cordova-hcp.json` file will be:
+Generated `cordova-hcp.json`:
+
 ```json
 {
   "name": "TestProject",
   "s3bucket": "chcp-test",
+  "s3prefix": "app/prod/",
   "s3region": "eu-west-1",
   "ios_identifier": "id123456789",
   "android_identifier": "com.example.chcp.testproject",
   "update": "start",
-  "content_url": "https://s3-eu-west-1.amazonaws.com/chcp-test"
+  "content_url": "https://s3-eu-west-1.amazonaws.com/chcp-test/app/prod/"
 }
 ```
 
-You can skip initialization for local development process when you execute
-```sh
-cordova-hcp server
-```
-More details about `server` command can be found below.
+> **Note on `content_url` generation**: For `us-east-1`, the generated URL uses `https://s3.amazonaws.com/<s3bucket>/<s3prefix>`. For all other regions, it uses `https://s3-<s3region>.amazonaws.com/<s3bucket>/<s3prefix>`.
 
-#### Build command
+#### Non-Interactive / CI Usage
+
+Because `init` passes CLI arguments to `prompt.override`, you can supply answers as flags:
 
 ```sh
-cordova-hcp build [www_directory]
+cordova-hcp init \
+  --name="TestProject" \
+  --s3bucket="chcp-test" \
+  --s3prefix="app/prod/" \
+  --s3region="eu-west-1" \
+  --ios_identifier="id123456789" \
+  --android_identifier="com.example.chcp.testproject" \
+  --update="start"
 ```
 
-where:
-- `[www_directory]` - path to the directory with your web project. If not specified - `www` is used.
+---
 
-Command is used to prepare project for deployment and to generate plugin specific configuration files inside `www` folder:
-- `chcp.json` - holds release related information.
-- `chcp.manifest` - holds information about web project files: their names (relative paths) and hashes.
+### `cordova-hcp build`
 
-When executed - you will see in the terminal window:
+Generates `chcp.json` and `chcp.manifest` inside your web assets directory so the app can check for and apply updates.
+
+```sh
+cordova-hcp build [www_directory] [options]
 ```
+
+#### Arguments & Options
+
+- `[www_directory]` — Relative path to your web assets directory (defaults to `www`).
+- `--content_url <url>` — Overrides `content_url` in the generated `chcp.json` without modifying `cordova-hcp.json`.
+- `--localdev` — Forces `"update": "now"` in the generated `chcp.json`.
+- `VERSION` env var — Sets a custom `release` identifier instead of the default timestamp (`YYYY.MM.DD-HH.MM.SS`).
+
+#### Examples
+
+```sh
+# Build default ./www directory
+cordova-hcp build
+
+# Build a custom web output directory (e.g., dist or build)
+cordova-hcp build dist
+
+# Build with a custom release version and content URL override
+VERSION=2.4.0 cordova-hcp build --content_url="https://cdn.example.com/app/"
+```
+
+#### Output
+
+```text
 Running build
-Build 2015.09.07-11.20.55 created in /Cordova/TestProject/www
+Config { ... }
+Build 2025.08.26-14.30.12 created in /path/to/TestProject/www
 ```
 
-As a result, `chcp.json` and `chcp.manifest` files are generated in the `www` folder and project is ready for deployment.
+Generated files inside `www/`:
 
-More information about those configs can be found on [Cordova Hot Code Push plugin](https://github.com/nordnet/cordova-hot-code-push) documentation page.
+1. **`www/chcp.json`** — Copies properties from `cordova-hcp.json` and injects `release`. If `cordova-hcp.json` does not exist, a minimal config with `"autogenerated": true` is created.
+2. **`www/chcp.manifest`** — Alphabetically sorted JSON array of every non-ignored, non-hidden file and its MD5 hash:
+   ```json
+   [
+     {
+       "file": "css/app.css",
+       "hash": "d41d8cd98f00b204e9800998ecf8427e"
+     },
+     {
+       "file": "index.html",
+       "hash": "9e107d9d372bb6826bd81d3542a419d6"
+     }
+   ]
+   ```
 
-#### Server command
+---
+
+### `cordova-hcp server`
+
+Starts a local development server that watches your web directory for changes, automatically rebuilds `chcp.json` and `chcp.manifest`, and notifies connected devices over Socket.IO to hot-reload.
 
 ```sh
 cordova-hcp server [www_directory]
 ```
 
-where:
-- `[www_directory]` - path to the directory with your web project. If not specified - `www` is used.
+#### How It Works
 
-Command is used for local development purpose only. It starts local server that listens for changes inside your web folder (with respect to `.chcpignore`) and sends notification about the new release to the connected users. This way you can develop your application and see results in the real-time.
+1. Opens a public HTTPS tunnel via `ngrok` (unless `DISABLE_PUBLIC_TUNNEL` is set) and writes `.chcpenv` in the project root with `content_url` and `config_url`.
+2. Starts an Express static server with gzip compression enabled and HTTP caching/ETags disabled on `http://localhost:31284` (configurable via `PORT`).
+3. Attaches a Socket.IO server to broadcast `release` events to connected mobile apps.
+4. Runs an initial `build` with `update: "now"`.
+5. Watches `[www_directory]` using `chokidar` (debounced at 500ms), ignoring hidden files and patterns from `.chcpignore`. Whenever a file is added or modified, it rebuilds and emits a `release` event.
 
-You can use `server` without running `init` at first. In that case, application configuration file (`www/chcp.json`) is generated with the default values and `autogenerated` flag:
-```json
-{
-  "autogenerated": true,
-  "release": "2015.09.07-12.28.38",
-  "content_url": "https://19d5cfa2.ngrok.com",
-  "update": "now"
-}
+#### Example Output
+
+```text
+Running server
+Checking:  /path/to/TestProject/www
+local_url http://localhost:31284
+Build 2025.08.26-14.35.10 created in /path/to/TestProject/www
+cordova-hcp local server available at: http://localhost:31284
+cordova-hcp public server available at: https://19d5cfa2.ngrok.io
+a user connected
+File changed:  /path/to/TestProject/www/index.html
+Build 2025.08.26-14.36.02 created in /path/to/TestProject/www
+Should trigger reload for build: 2025.08.26-14.36.02
 ```
 
-How it works:
+#### Customizing the Dev Server
 
-1. Launch server in the project root by executing:
-  ```sh
-  cordova-hcp server
-  ```
+```sh
+# Use a custom local port
+PORT=8080 cordova-hcp server
 
-  As a result, you will see something like this:
-  ```
-  Running server
-  Checking:  /Cordova/TestProject/www
-  local_url http://localhost:31284
-  Build 2015.09.07-10.12.25 created in /Cordova/TestProject/www
-  cordova-hcp local server available at: http://localhost:31284
-  cordova-hcp public server available at: https://19d5cfa2.ngrok.com
-  ```
+# Disable ngrok public tunneling (e.g., LAN-only development or offline use)
+DISABLE_PUBLIC_TUNNEL=true cordova-hcp server
 
-2. Launch application on your emulators or test devices:
-  ```sh
-  cordova run
-  ```
+# Combine with a custom LAN URL and custom web directory
+DISABLE_PUBLIC_TUNNEL=true cordova-hcp server dist --content_url="http://192.168.1.50:31284"
+```
 
-3. When application starts - it connects to the local server via socket. In the servers console window you should see following message:
-  ```sh
-  a user connected
-  ```
+> **Note**: Hot code push only updates web assets (`www/`). If you install, remove, or update a native Cordova plugin, you must rebuild and reinstall the native app via `cordova run`.
 
-4. Open any file from your `www` folder and do some changes in it. For example, change `index.html`. As a result, you will see in the servers console:
-  ```
-  File changed:  /TestProject/www/index.html
-  Build 2015.09.07-10.12.31 created in /TestProject/www
-  Should trigger reload for build: 2015.09.07-10.12.31
-  ```
+---
 
-  This means that `cordova-hcp` detected your changes, executed `build` command and sent notification via socket to the connected users.
+### `cordova-hcp login`
 
-5. On the mobile side plugin captures `new release` event through the socket and loads it from the server.
-
-**Note:** if during the development you will add some new plugin to the project - then you have to:
-
-1. Delete old version of the app.
-2. Reinstall the app with `cordova run` command.
-
-#### Login command
+Prompts for your Amazon S3 credentials and saves them to `.chcplogin` in the project root. Requires `cordova-hcp.json` to exist first (run `cordova-hcp init` before `login`).
 
 ```sh
 cordova-hcp login
 ```
 
-Command requests and saves login credentials, using which deployment on the Amazon servers is performed. You need to run it before doing any deployment. Otherwise, `cordova-hcp` won't now how to login to the Amazon.
+#### Example Session
 
-When executed, you will be asked to enter your Amazon `Access Key Id` and `Access Key Secret`:
-```
+```text
 Running login
-Please provide: Amazon Access Key Id:  YOUR_ACCESS_KEY_ID
-Please provide: Amazon Secret Access Key:  YOUR_ACCESS_KEY_SECRET
+Please provide: Amazon Access Key Id:  AKIAIOSFODNN7EXAMPLE
+Please provide: Amazon Secret Access Key:  wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
 ```
 
-Entered credentials will be placed in the `.chcplogin` file:
+Generated `.chcplogin`:
+
 ```json
 {
-  "key": "YOUR_ACCESS_KEY_ID",
-  "secret": "YOUR_ACCESS_KEY_SECRET"
+  "key": "AKIAIOSFODNN7EXAMPLE",
+  "secret": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
 }
 ```
 
-From this point you are ready to deploy your project on Amazon server.
+#### Non-Interactive / CI Usage
 
-**Advise:** don't forget to put `.chcplogin` file in the ignore list of your version control system, if any is used. For git you can do this by executing:
 ```sh
-echo '.chcplogin' >> .gitignore
+cordova-hcp login --key="$AWS_ACCESS_KEY_ID" --secret="$AWS_SECRET_ACCESS_KEY"
 ```
 
-#### Deploy command
+> **Security Warning**: Never commit `.chcplogin` to version control! Add it to your `.gitignore`:
+> ```sh
+> echo '.chcplogin' >> .gitignore
+> ```
+
+---
+
+### `cordova-hcp deploy`
+
+Builds the project (`cordova-hcp build`) and uploads all non-ignored files (including `chcp.json` and `chcp.manifest`) to the configured Amazon S3 bucket. Requires both `cordova-hcp.json` and `.chcplogin`.
 
 ```sh
 cordova-hcp deploy [www_directory]
 ```
 
-where:
-- `[www_directory]` - path to the directory with your web project. If not specified - `www` is used.
+#### Example Output
 
-Command uploads your Cordova's web project files on the Amazon server. Can be executed only after `init` and `login` commands.
-
-When executed, you will see the following in the console:
-```
+```text
 Running deploy
-Config { name: 'TestProject',
+Config {
+  name: 'TestProject',
   s3bucket: 'chcp-test',
   s3region: 'eu-west-1',
   ios_identifier: 'id123456789',
   android_identifier: 'com.example.chcp.testproject',
   update: 'start',
   content_url: 'https://s3-eu-west-1.amazonaws.com/chcp-test',
-  release: '2015.09.07-13.02.28' }
-Build 2015.09.07-13.02.28 created in /Cordova/TestProject/www
+  release: '2025.08.26-15.02.28'
+}
+Build 2025.08.26-15.02.28 created in /path/to/TestProject/www
+Starting deploy process...
+Config loaded successfully
+Credentials loaded successfully
 Deploy started
+Updated /path/to/TestProject/www/chcp.json -> https://chcp-test.s3.eu-west-1.amazonaws.com/chcp.json
+Updated /path/to/TestProject/www/chcp.manifest -> https://chcp-test.s3.eu-west-1.amazonaws.com/chcp.manifest
+Updated /path/to/TestProject/www/index.html -> https://chcp-test.s3.eu-west-1.amazonaws.com/index.html
 Deploy done
 ```
 
-As a result - all files from your web directory are uploaded to the Amazon server, which was defined on the `init` step.
+#### Upload Behavior
 
-### Default configuration file
+- Files are uploaded with `ACL: 'public-read'`.
+- Files are uploaded with `CacheControl: 'no-cache, no-store, must-revalidate'` and `Expires: 0` so devices always fetch fresh releases.
+- If `s3prefix` is set in `cordova-hcp.json`, all uploaded keys are prefixed with it (e.g., `<s3prefix>/index.html`).
+- Supports `VERSION` environment variable and `--content_url` flag (forwarded to the internal `build` step).
 
-As mentioned in [Init command](#init-command) section of the readme - after executing `cordova-hcp init` command you will get a default configuration file, called `cordova-hcp.json`. It is created in the root folder of your project. When you run `cordova-hcp build` - data from that file is used to generate `chcp.json` file in `www` folder.
+---
 
-If you want - you can create `cordova-hcp.json` manually and put in there any options you want. It's just a JSON object like so:
+## Configuration & Generated Files
+
+| File | Location | Purpose | Commit to Git? |
+|------|----------|---------|----------------|
+| `cordova-hcp.json` | Project root | Base configuration used by `build` and `deploy`. | Yes |
+| `.chcpignore` | Project root | Additional glob patterns to exclude from builds, deploys, and file watching. | Yes |
+| `.chcplogin` | Project root | AWS S3 Access Key ID and Secret Access Key. | **No** |
+| `.chcpenv` | Project root | Local dev server URLs (`content_url`, `config_url`) written by `server`. | **No** |
+| `chcp.json` | `www/` | Generated release configuration read by the mobile plugin. | Optional |
+| `chcp.manifest` | `www/` | Generated list of relative file paths and MD5 hashes. | Optional |
+
+### `cordova-hcp.json`
+
+You can create or edit `cordova-hcp.json` manually to include any property supported by the [Cordova Hot Code Push plugin](https://github.com/nordnet/cordova-hot-code-push) (such as `min_native_interface`, `autogenerated`, custom `content_url`, etc.):
+
 ```json
 {
-  "update": "start",
-  "content_url": "https://mycoolserver.com/mobile_content/"
+  "name": "MyApp",
+  "ios_identifier": "id123456789",
+  "android_identifier": "com.example.myapp",
+  "update": "resume",
+  "min_native_interface": 1,
+  "content_url": "https://cdn.example.com/mobile_content/"
 }
 ```
 
-By default, you would probably put in there your `content_url`. But it can also be any other setting.
+### `.chcpignore` & Default Ignore List
 
-### Ignored files list
+By default, all hidden files (dotfiles) and the following paths are automatically ignored:
 
-By default, CLI client ignores all hidden files, and files from the following list:
-```
+```text
+.DS_Store
+node_modules/*
+node_modules\*
 chcp.json
 chcp.manifest
+.chcp*
+.gitignore
+.gitkeep
+.git
 package.json
-node_modules/*
 ```
 
-But if you want - you can extend this list like so:
+> Note: `chcp.json` and `chcp.manifest` are excluded from the manifest hash calculation during `build`, but are automatically included when uploading during `deploy`.
 
-1. Create `.chcpignore` file in the root of your Cordova Project (for example, `/Cordova/TestProject/.chcpignore`).
-2. Add ignored files. For example:
+To exclude additional files or directories, create a `.chcpignore` file in your project root. User patterns are merged with the default ignore list, and lines starting with `#` are treated as comments:
 
-```
-dirty.html
-images/*
-libs/*
-```
-As a result, those files will be excluded from the `chcp.manifest`, and ignored by the `server` in local development mode.
+```gitignore
+# Exclude source maps and temporary files
+*.map
+tmp/*
 
-If you want - you can add comments by using `#` like this:
-
-```
-# Ignore libraries
-libs/*
-
-# Ignore images
-images/*
+# Exclude unused assets
+images/raw/*
+docs/*
 ```
 
-### Normal workflow scheme
+### Recommended `.gitignore` Entries
 
-1. Initialize:
-  ```sh
-  cordova-hcp init
-  ```
+```gitignore
+.chcplogin
+.chcpenv
+```
 
-2. Provide login preferences:
-  ```sh
-  cordova-hcp login
-  ```
+---
 
-3. Build your project:
-  ```sh
-  cordova-hcp build
-  ```
+## Environment Variables
 
-4. Upload project on the server:
-  ```sh
-  cordova-hcp deploy
-  ```
+| Variable | Applies To | Default | Description |
+|----------|------------|---------|-------------|
+| `VERSION` | `build`, `deploy` | `YYYY.MM.DD-HH.MM.SS` | Overrides the generated `release` string in `chcp.json`. |
+| `PORT` | `server` | `31284` | Port for the local Express & Socket.IO development server. |
+| `DISABLE_PUBLIC_TUNNEL` | `server` | `false` | Set to any truthy value (e.g., `true` or `1`) to skip creating an `ngrok` tunnel. |
 
-5. When new version is ready - repeat steps `3.` and `4.`.
+---
 
-### Local development workflow scheme
+## AWS S3 Setup & Notes
 
-1. Run server:
-  ```sh
-  cordova-hcp server
-  ```
+When using `cordova-hcp deploy`:
 
-2. Run application:
-  ```sh
-  cordova run
-  ```
+1. **IAM Permissions**: The IAM user whose credentials are in `.chcplogin` needs `s3:PutObject` and `s3:PutObjectAcl` permissions on `arn:aws:s3:::<your-bucket>/*`.
+2. **S3 Bucket ACLs / Object Ownership**: Because `deploy` uploads objects with `ACL: 'public-read'`, newer AWS S3 buckets (which default to *Bucket owner enforced / ACLs disabled*) may return an `AccessControlListNotSupported` error. To allow `cordova-hcp deploy` to upload directly:
+   - In your S3 bucket's **Permissions → Object Ownership**, select **ACLs enabled** (*Bucket owner preferred* or *Object writer*).
+   - Under **Block public access**, ensure public ACLs are not blocked if you serve assets directly from S3.
+3. **Other AWS Regions**: If you use a newer AWS region not matched by the `cordova-hcp init` prompt validation (such as `ap-south-1`, `eu-west-2`, `us-east-2`, etc.), complete `init` with any region and then update `s3region` and `content_url` directly in `cordova-hcp.json`.
 
-3. Do some changes in the `www` folder. Wait for a few moments and see the result on the launched devices (emulators).
+---
+
+## Troubleshooting
+
+- **`Cannot parse cordova-hcp.json. Did you run cordova-hcp init?`**
+  Ensure you are running commands from the root directory of your Cordova project and that `cordova-hcp.json` exists and contains valid JSON.
+- **`AccessControlListNotSupported` during `cordova-hcp deploy`**
+  Your S3 bucket has ACLs disabled. See [AWS S3 Setup & Notes](#aws-s3-setup--notes) above.
+- **`ngrok` fails to start during `cordova-hcp server`**
+  If you are offline, behind a firewall, or don't have an ngrok auth token configured, run with `DISABLE_PUBLIC_TUNNEL=true cordova-hcp server` and point your app to your machine's local IP address.
+- **Changes to Cordova plugins are not reflected via hot push**
+  Hot code push only updates web files in `www/`. Reinstall the native build using `cordova run` whenever native plugins or `config.xml` change.
+
+---
+
+## Development & Contributing
+
+Clone the repository and install dependencies:
+
+```sh
+git clone https://github.com/arthathagary-simato/cordova-hot-code-push-cli.git
+cd cordova-hot-code-push-cli
+npm install
+```
+
+### Available npm Scripts
+
+| Script | Command | Description |
+|--------|---------|-------------|
+| Build | `npm run transpile` | Cleans `dist/` and compiles `src/` using Babel 7 with source maps. |
+| Watch | `npm run dev` | Watches `src/` and transpiles continuously on file changes. |
+| Lint | `npm run eslint` | Lints `src/` using ESLint (`eslint-config-airbnb-base`). |
+| Test | `npm test` | Transpiles `src/` and runs the Mocha + Chai + Sinon test suite. |
+
+### Project Structure
+
+```text
+cordova-hot-code-push-cli/
+├── bin/
+│   └── cordova-hcp       # CLI entry point
+├── src/                  # ES6 source files (transpiled to dist/)
+│   ├── build.js          # Manifest & chcp.json generation
+│   ├── context.js        # CLI context, paths, and ignore list resolution
+│   ├── deploy.js         # AWS S3 upload logic
+│   ├── init.js           # Interactive cordova-hcp.json setup
+│   ├── login.js          # Interactive .chcplogin setup
+│   ├── server.js         # Express + Socket.IO + chokidar + ngrok dev server
+│   └── utils.js          # Prompt and file writing helpers
+├── dist/                 # Compiled output (generated via `npm run transpile`)
+└── test/                 # Unit tests
+```
+
+---
+
+## Credits & License
+
+Based on the original [cordova-hot-code-push-cli](https://github.com/nordnet/cordova-hot-code-push-cli) created by Andreas Hassellöf for Nordnet Bank AB. Modernized and maintained for Node.js 18+ and 20+ compatibility.
+
+Licensed under the **MIT License**.
